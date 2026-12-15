@@ -6,10 +6,29 @@
  */
 const usd = (n: number) => `$${(Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
+/** Feature names guests see. Plain words stay for money (Pay $0 today, Free cancellation). */
+export const NAMES = {
+  drop: "Fox drop",            // flash deal, 72 h
+  dropTimer: (h: number) => `Fox drop, ends in ${h} h`,
+  den: "The Den",              // free members club
+  denDeal: "Den deal",         // deal of the week, members only, new every Friday
+  denDealNext: "Next Den deal on Friday",
+  watch: "Fox watch",          // price alerts on a stay or a search
+  finds: "Fox finds",          // alternatives on the hotel page
+  inSeason: "In season now",   // monthly collections row
+  goFor: "Go for",             // trips by reason tab: "Go for the food"
+  goForReason: (r: string) => `Go for the ${r.toLowerCase()}`,
+  splitIt: "Split it",         // per person view toggle
+  nearYou: "Near you",
+  pickedForYou: "Picked for you", // what Fox Match is called on screen
+} as const;
+
 export const COPY = {
   // prices and savings (2b, 6 cards)
   youSave: (v: number) => `You save ${usd(v)}`,
-  otaPrice: (site: string, hours: number) => `${site} price, checked ${hours} ${hours === 1 ? "hour" : "hours"} ago`,
+  // never name another site to guests; the source stays in our data for audits
+  otaPrice: (price: number, hours: number) => `${usd(price)} on other sites, checked ${hours} ${hours === 1 ? "hour" : "hours"} ago`,
+  lessThanOthers: (v: number) => `${usd(v)} less than other sites`,
   lowest30: (v: number) => `Lowest price in the last 30 days: ${usd(v)}`,
   memberPrice: "Members save more",
   memberCta: "Sign in free",
@@ -54,14 +73,15 @@ export const COPY = {
   petPolicyUnknown: "Pet policy: ask the hotel",
 
   // alternatives (6h)
-  alternativesTitle: "Other options nearby",
+  alternativesTitle: "Fox finds",
+  alternativesHelp: "Cheaper, better rated or closer, picked for this trip",
   altCheaper: (save: number, min: number) => `${usd(save)} cheaper, ${min} min away`,
   altBetterRated: (score: number, diff: number) => `Rated ${score.toFixed(1)}, ${diff <= 0 ? `${usd(-diff)} less` : `${usd(diff)} more`}`,
   altBreakfast: (diff: number) => `Breakfast included, ${diff <= 0 ? `${usd(-diff)} less` : `${usd(diff)} more`}`,
   altCloser: (min: number, place: string) => `${min} min walk to ${place}`,
 
   // price alerts (6g)
-  watchPrice: "Watch price",
+  watchPrice: "Fox watch this stay",
   stopWatching: "Stop watching",
   watchOn: "We'll tell you if the price drops",
   watchAlert: (hotel: string, price: number) => `Price drop: ${hotel} is now ${usd(price)} for your dates`,
@@ -70,7 +90,7 @@ export const COPY = {
   // after booking (6g)
   confirmationChanged: "Your hotel confirmation number changed. Your room, dates and price stay the same.",
   priceMatched: (v: number) => `We matched a lower price. ${usd(v)} is on its way back to your card.`,
-  creditEarned: (v: number) => `You earned ${usd(v)} in travel credit`,
+  creditEarned: (v: number) => `You earned ${usd(v)} in Den credit`,
   creditUse: (v: number) => `Use ${usd(v)} credit`,
   creditExpires: (date: string) => `Expires ${date}`,
   priceChanged: "The price has changed. Review the new total before booking.",

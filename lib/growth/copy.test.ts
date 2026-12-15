@@ -15,3 +15,11 @@ describe("UX copy follows the content standard", () => {
   });
   it("sentences with a payout or refund never promise receipt", () => expect(COPY.priceMatched(30)).toBe("We matched a lower price. $30 is on its way back to your card."));
 });
+
+import { NAMES } from "./copy";
+describe("NO other site is named to guests", () => {
+  it("NO1 no OTA brand in any guest line", () => {
+    const all = JSON.stringify(NAMES) + Object.values(COPY).map((v) => (typeof v === "function" ? (v as (...a: unknown[]) => string)(100, 2, 1) : JSON.stringify(v))).join(" ");
+    expect(all).not.toMatch(/booking\.com|expedia|agoda|trip\.com|hotels\.com|priceline|kayak|trivago/i);
+  });
+});
