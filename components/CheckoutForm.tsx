@@ -1,4 +1,6 @@
 "use client";
+import { feeLines, mealLabel } from "@/lib/meals/label";
+import type { HotelFee } from "@/lib/meals/fees";
 import { Check, ChevronDown, Lock } from "lucide-react";
 import { Ico, Stars, To } from "@/components/Icon";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +13,7 @@ import AddOns from "@/components/checkout/AddOns";
 import { freeNow } from "@/lib/booking/policy";
 import { photoSrc } from "@/lib/media/photo";
 
-export interface CheckoutHotel { name: string; stars: number | null; address: string | null; photo: { url: string; w?: number } | null; roomName: string | null; board: string | null }
+export interface CheckoutHotel { name: string; stars: number | null; address: string | null; photo: { url: string; w?: number } | null; roomName: string | null; board: string | null; mealText?: string | null; feesAtHotel?: HotelFee[] | null }
 interface Props {
   quoteId: string; amount: number; currency: string; refundable: boolean; cancelDeadline: string | null; cancelCharge: number | null;
   brandName: string; brandColor: string; stripeKey: string | null; expiresAt: string; f: ReaderFmt;
@@ -246,8 +248,8 @@ function Summary({ co, p, lines, total, P, mobile }: { co: Co; p: Props; lines: 
       </div>
       <p className="sum-stay">{co.stay(p.nights, p.adults)}</p>
       <div className="sum-room">
-        <span>{co.room}</span><b>{p.hotel.roomName ?? t.board[p.hotel.board ?? "RO"]}</b>
-        <span className="small">{p.hotel.roomName ? `${t.board[p.hotel.board ?? "RO"]}. ` : ""}<i className={freeNow(p) ? "ok" : p.refundable ? "warn" : "bad"}>{freeNow(p) ? co.freeCancel : p.refundable ? co.feeCancel : co.nonRef}</i></span>
+        <span>{co.room}</span><b>{p.hotel.roomName ?? mealLabel(t, p.hotel.board, null, false, p.hotel.mealText)}</b>
+        <span className="small">{p.hotel.roomName ? `${mealLabel(t, p.hotel.board, null, false, p.hotel.mealText)}. ` : ""}<i className={freeNow(p) ? "ok" : p.refundable ? "warn" : "bad"}>{freeNow(p) ? co.freeCancel : p.refundable ? co.feeCancel : co.nonRef}</i></span>
       </div>
       <ul className="sum-lines">
         <li><span>{t.roomNights(p.nights)}</span><span className="num">{P(p.amount)}</span></li>
@@ -256,7 +258,7 @@ function Summary({ co, p, lines, total, P, mobile }: { co: Co; p: Props; lines: 
       {addSave > 0 && <p className="sum-save">{co.youSave(P(addSave))}</p>}
       {p.lowestReference && p.lowestReference > p.amount && <p className="sum-save">{t.showed(p.lowestSource ?? "")} <s className="num">{P(p.lowestReference)}</s></p>}
       <div className="sum-total"><span>{co.dueToday}, {p.currency}<small>{co.taxesIn}</small></span><span><b className="num">{P(total)}</b>{approx && <small className="num">{approx}</small>}</span></div>
-      <div className="sum-hotel-due"><span>{co.dueHotel}</span><small>{co.dueHotelV}</small></div>
+      <div className="sum-hotel-due"><span>{co.dueHotel}</span><small>{p.hotel.feesAtHotel == null ? co.dueHotelV : feeLines(t, p.hotel.feesAtHotel).join(". ") || t.meals.noHotelFees}</small></div>
     </>
   );
   if (mobile) return <details className="sum sum-mobile"><summary><span>{co.summaryH}<small>{co.dueToday}, {p.currency}</small></span><b className="num">{P(total)}</b></summary>{body}</details>;

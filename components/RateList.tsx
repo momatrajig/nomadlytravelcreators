@@ -1,4 +1,6 @@
 "use client";
+import { hasBreakfast, type MealCode } from "@/lib/meals/meals";
+import { mealLabel } from "@/lib/meals/label";
 import { BedDouble, Coffee, DoorClosed, Users } from "lucide-react";
 import { Ico } from "@/components/Icon";
 import { useRouter } from "next/navigation";
@@ -7,7 +9,7 @@ import { approxOf, dict, fmtDay, price, type ReaderFmt } from "@/lib/i18n";
 import { roomsDict } from "@/lib/i18n/checkout";
 import { freeNow } from "@/lib/booking/policy";
 
-export interface RateView { packageCode: string; roomName: string; board: string; refundable: boolean; onRequest: boolean; cancelDeadline: string | null; cancelCharge: number | null; readerPrice: number }
+export interface RateView { packageCode: string; roomName: string; board: string; mealText?: string | null; mealTier?: string | null; alcoholFree?: boolean; refundable: boolean; onRequest: boolean; cancelDeadline: string | null; cancelCharge: number | null; readerPrice: number }
 type Photo = { url: string; w?: number };
 
 /**
@@ -60,9 +62,9 @@ export default function RateList({ ebcId, rates, nights, checkIn, checkOut, adul
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "flex" | "breakfast">("all");
-  const rooms = useMemo(() => groupRooms(rates.filter((x) => filter === "all" || (filter === "flex" ? freeNow(x) : x.board !== "RO"))), [rates, filter]);
+  const rooms = useMemo(() => groupRooms(rates.filter((x) => filter === "all" || (filter === "flex" ? freeNow(x) : hasBreakfast(x.board as MealCode)))), [rates, filter]);
   const cheapest = Math.min(...rates.map((x) => x.readerPrice));
-  const flexCount = rates.filter((x) => freeNow(x)).length, bbCount = rates.filter((x) => x.board !== "RO").length;
+  const flexCount = rates.filter((x) => freeNow(x)).length, bbCount = rates.filter((x) => hasBreakfast(x.board as MealCode)).length;
 
   const book = async (packageCode: string) => {
     setBusy(packageCode); setErr(null);
@@ -74,7 +76,7 @@ export default function RateList({ ebcId, rates, nights, checkIn, checkOut, adul
     } catch { setErr(t.noConnection); setBusy(null); }
   };
   const dl = (iso: string) => (iso.length > 15 && iso.slice(11, 16) !== "00:00" ? `${fmtDay(iso, f.lang)}, ${iso.slice(11, 16)}` : fmtDay(iso, f.lang));
-  const count = (k: "flex" | "breakfast") => groupRooms(rates.filter((x) => (k === "flex" ? freeNow(x) : x.board !== "RO"))).length;
+  const count = (k: "flex" | "breakfast") => groupRooms(rates.filter((x) => (k === "flex" ? freeNow(x) : hasBreakfast(x.board as MealCode)))).length;
 
   // Room groups with aligned rate rows (stacked on phones): every price and every "Select rate" sits in the same
   // place, nothing is clipped, and no photo pretends to be a room it is not. Hotel photos stay in the gallery.
@@ -106,7 +108,7 @@ export default function RateList({ ebcId, rates, nights, checkIn, checkOut, adul
                   const tone = freeNow(o) ? "ok" : o.refundable ? "warn" : "bad";
                   return (
                     <li key={o.packageCode} className="rr">
-                      <div className="rr-meal"><Ico of={o.board === "RO" ? DoorClosed : Coffee} className="ic" /><span>{t.board[o.board] ?? o.board}{o.onRequest ? <small>{rd.onReq}</small> : null}</span></div>
+                      <div className="rr-meal"><Ico of={hasBreakfast(o.board as MealCode) ? Coffee : DoorClosed} className="ic" /><span>{mealLabel(t, o.board, o.mealTier, o.alcoholFree, o.mealText)}{o.onRequest ? <small>{rd.onReq}</small> : null}</span></div>
                       <div className={`rr-cancel ${tone}`}>
                         <b>{freeNow(o) ? (o.cancelDeadline ? rd.freeUntil(dl(o.cancelDeadline)) : rd.freeNoDate) : o.refundable ? rd.feeNow(p$(o.cancelCharge ?? o.readerPrice)) : rd.nonRef}</b>
                         {freeNow(o) && o.cancelCharge && o.cancelDeadline ? <small>{rd.thenFee(p$(o.cancelCharge))}</small> : !o.refundable ? <small>{rd.noRefundShort}</small> : null}
@@ -114,8 +116,9 @@ export default function RateList({ ebcId, rates, nights, checkIn, checkOut, adul
                       <div className="rr-price">
                         <b className="num">{p$(o.readerPrice)}</b>
                         <small className="num">{rd.perNight(p$(o.readerPrice / nights))}{approxOf(f, o.readerPrice) ? `, ${approxOf(f, o.readerPrice)}` : ""}</small>
+                        {adults >= 2 && <small className="num rr-pp">{rd.perPerson(p$(Math.floor((o.readerPrice / adults) * 100) / 100, false), adults)}</small>}
                       </div>
-                      <button className="btn btn-brand rr-go" type="button" onClick={() => book(o.packageCode)} aria-disabled={busy !== null} disabled={busy !== null} aria-label={`${rd.reserve}: ${room.name}, ${t.board[o.board] ?? o.board}, ${p$(o.readerPrice)}`}>{busy === o.packageCode ? rd.holding : rd.reserve}</button>
+                      <button className="btn btn-brand rr-go" type="button" onClick={() => book(o.packageCode)} aria-disabled={busy !== null} disabled={busy !== null} aria-label={`${rd.reserve}: ${room.name}, ${mealLabel(t, o.board, o.mealTier, o.alcoholFree, o.mealText)}, ${p$(o.readerPrice)}`}>{busy === o.packageCode ? rd.holding : rd.reserve}</button>
                     </li>
                   );
                 })}

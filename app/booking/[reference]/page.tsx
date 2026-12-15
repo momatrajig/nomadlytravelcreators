@@ -10,6 +10,7 @@ import { env } from "@/lib/env";
 import { stripe } from "@/lib/stripe";
 import { fmtDay, money } from "@/lib/i18n";
 import { readerOf } from "@/lib/storefront/reader";
+import { feeLines, mealLabel } from "@/lib/meals/label";
 import { requireStorefront } from "@/lib/tenant";
 import CancelButton from "@/components/CancelButton";
 import PrintButton from "@/components/PrintButton";
@@ -115,7 +116,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <dl className="bk-facts">
             {b.hotelConfirmation && <div><dt>{t.hotelConf}</dt><dd className="ref">{b.hotelConfirmation}</dd></div>}
             {lead && <div><dt>{L.guest}</dt><dd>{lead.firstName} {lead.lastName}, {L.adults(party)}</dd></div>}
-            <div><dt>{t.room}</dt><dd>{b.roomName ?? t.room}, {t.board[b.board ?? "RO"]?.toLowerCase()}</dd></div>
+            <div><dt>{t.room}</dt><dd>{b.roomName ?? t.room}. {mealLabel(t, b.board, null, false, b.mealText)}</dd></div>
           </dl>
           {live && <div className="bk-actions no-print"><PrintButton label={L.print} /><a className="btn" href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`} download={`${b.reference.replace(/\s+/g, "")}.ics`}><Ico of={CalendarPlus} size={17} />{L.calendar}</a><a className="btn" href="#hp-h"><Ico of={LifeBuoy} size={17} />{L.getHelp}</a></div>}
         </div>
@@ -143,6 +144,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {lines.map((l, i) => <li key={i} className={l.kind === "discount" ? "disc" : ""}><span>{l.label}{l.detail && <small>{l.detail}</small>}</span><span className="num">{usd(l.amount)}</span></li>)}
           </ul>
           <div className="sum-total"><span>{b.demo ? L.sampleTotal : b.status === "paying" ? L.toPay : L.totalPaid}<small>{L.taxes}</small></span><span><b className="num">{usd(total)}</b></span></div>
+          <div className="sum-hotel-due"><span>{t.meals.atHotel}</span><small>{b.feesAtHotel == null ? L.cityTax : feeLines(t, b.feesAtHotel).join(". ") || t.meals.noHotelFees}</small></div>
           {saved > 0 && <p className="sum-save">{L.saved(usd(saved), b.lowestReferenceSource ?? "")} <s className="num">{usd(b.lowestReference!)}</s></p>}
           {!b.demo && <p className="small mute">{t.payNote(sf.brandName.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12))}</p>}
         </section>
@@ -191,7 +193,7 @@ const PAGE = {
     confirmedNoMail: "Your room is booked. This page is your voucher: print it or keep the link.", guest: "Guest", adults: (n: number) => `${n} ${n === 1 ? "adult" : "adults"}`,
     nightsN: (n: number) => `${n} ${n === 1 ? "night" : "nights"}`, whatsapp: "WhatsApp us", emailUs: "Email us", ifWrongShort: "If the hotel cannot find your booking, show them this page and your reference. We answer 7 days a week, 08:00 to 22:00 UTC.",
     print: "Print voucher", calendar: "Add to calendar", itinerary: "Your trip", requests: "Requests sent to the hotel", breakdown: "Price breakdown", totalPaid: "Paid to Nomadly",
-    taxes: "Taxes and charges included", cityTax: "City tax, if the city charges one, is paid at the hotel.", saved: (v: string, src: string) => `You saved ${v} on the price ${src} showed`,
+    taxes: "Taxes and charges included", cityTax: "Any city tax is paid at the hotel", saved: (v: string, src: string) => `You saved ${v} on the price ${src} showed`,
     changeH: "Change or cancel", now: "Now", penalty: (v: string) => `Cancellation fee ${v}`, noPenalty: "No cancellation fee", refund: (v: string) => `Estimated refund ${v}`,
     demoDone: "Demo checkout complete", demoText: "This is exactly what a real booking looks like. Nothing was charged and the hotel holds no room.", demoCanceled: "Demo booking canceled. Nothing was charged, so nothing is refunded.",
     charged: "Amount charged", sampleTotal: "Sample total", toPay: "To pay", getHelp: "Get help",
