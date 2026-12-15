@@ -30,6 +30,7 @@ export const showEvent = (access: Access, guestIsPro: boolean) => access !== "tr
 export const reasonLive = (bookableHotels: number, pinnedWithSource: number) => bookableHotels >= 30 && pinnedWithSource >= 2;
 
 /**
+ * PARKED (Mo, 15 Dec): Nomadly sells hotels and flights separately, never together. Kept, off by default.
  * EU guests: no flight offer within 24 hours of a hotel booking (and the other way round), so separate bookings
  * never become a "linked travel arrangement" under the EU Package Travel Directive.
  */
@@ -40,3 +41,35 @@ export function crossSellAllowed(guestCountryIso: string | null, hoursSinceOther
   if (!eu || CROSS_SELL_EU) return true;
   return hoursSinceOtherBooking == null || hoursSinceOtherBooking >= 24;
 }
+
+/**
+ * Purposes: why this person needs a room (beside the 8 reasons). Each has its own pin or rule.
+ * stopover -> the airport is the pin; pilgrimage -> the holy site is the pin (walk minutes); wedding -> the venue;
+ * medical and study -> the hospital or campus, and longer stays; family_visit -> the family's area; pets -> petMatch.
+ */
+export const PURPOSES = ["milestone", "family_visit", "wedding", "stopover", "pilgrimage", "medical", "study", "sports_fan", "staycation", "with_pet"] as const;
+export type Purpose = (typeof PURPOSES)[number];
+export const MILESTONES = ["honeymoon", "anniversary", "birthday", "proposal", "babymoon", "bachelor", "bachelorette"] as const;
+/** Purposes whose hotels rank by walk to one pinned place, and the longest walk that still counts as close. */
+export const PIN_PURPOSE: Partial<Record<Purpose, { pin: string; closeMin: number }>> = {
+  stopover: { pin: "airport", closeMin: 20 }, pilgrimage: { pin: "holy site", closeMin: 10 }, wedding: { pin: "venue", closeMin: 15 },
+  medical: { pin: "hospital", closeMin: 15 }, study: { pin: "campus", closeMin: 20 }, sports_fan: { pin: "stadium", closeMin: 20 }, family_visit: { pin: "family area", closeMin: 20 },
+};
+
+/** Weather filter: "sunny and 25°C or more" from destinations.climate_by_month (avg high °C and rainy days). */
+export const warmAndDry = (c: { highC: number; rainyDays: number } | undefined, minC = 25) => !!c && c.highC >= minC && c.rainyDays <= 8;
+
+/** Quiet: from review text. Needs 20+ reviews; "noisy" mentions must be under 5%. */
+export function quietFromReviews(texts: string[]): boolean | null {
+  if (texts.length < 20) return null;
+  const noisy = texts.filter((t) => /\b(noisy|noise|loud|thin walls|street noise|club next door)\b/i.test(t)).length;
+  return noisy / texts.length < 0.05;
+}
+
+/** Direct flight from the guest's airport within maxHours. Routes come from our flight data (Duffel searches cached). */
+export const directFlightOk = (routes: Array<{ from: string; to: string; minutes: number }>, from: string, to: string, maxHours = 4) =>
+  routes.some((r) => r.from === from && r.to === to && r.minutes <= maxHours * 60);
+
+/** Visa easy for the guest's passport. Data: a visa requirements table (passport x destination), refreshed monthly. */
+export type VisaRule = "visa_free" | "visa_on_arrival" | "eta" | "evisa" | "visa_required";
+export const visaEasy = (rule: VisaRule | undefined) => rule === "visa_free" || rule === "visa_on_arrival" || rule === "eta";
