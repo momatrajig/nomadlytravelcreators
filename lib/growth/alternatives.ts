@@ -4,6 +4,8 @@
  * Every card says its reason in numbers ("$42 cheaper, 4 min away"). One hotel never fills two slots.
  * Shown on the hotel page and when a rate fails; never on the checkout page, where it would only distract.
  */
+import { COPY } from "./copy";
+
 export interface Stay {
   ebcId: number; name: string; stars: number | null; score: number | null; reviews: number | null;
   price: number; refundable: boolean; breakfast: boolean; walkMinToViewed: number; walkMinToPin: number | null;
@@ -18,7 +20,6 @@ const MAX_PRICE_UP = 0.1;         // better rated, breakfast and closer cost at 
 const MIN_CLOSER_MIN = 5;         // closer means at least 5 minutes closer to the pinned place
 
 const okClass = (v: Stay, c: Stay) => v.stars == null || c.stars == null || Math.abs(v.stars - c.stars) <= 1;
-const $ = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
 export function alternatives(viewed: Stay, pool: Stay[], pinName?: string): Alt[] {
   const near = pool.filter((c) => c.ebcId !== viewed.ebcId && c.walkMinToViewed <= MAX_WALK && okClass(viewed, c) && (!viewed.refundable || c.refundable));
@@ -31,12 +32,12 @@ export function alternatives(viewed: Stay, pool: Stay[], pinName?: string): Alt[
   const priceOk = (c: Stay) => c.price <= viewed.price * (1 + MAX_PRICE_UP);
 
   take("cheaper", near.filter((c) => c.price <= viewed.price * (1 - MIN_SAVE) && (c.score ?? 0) >= (viewed.score ?? 0) - 0.5).sort((a, b) => a.price - b.price),
-    (s) => `${$(viewed.price - s.price)} cheaper, ${s.walkMinToViewed} min away`);
+    (s) => COPY.altCheaper(viewed.price - s.price, s.walkMinToViewed));
   take("better_rated", near.filter((c) => priceOk(c) && (c.reviews ?? 0) >= 50 && (c.score ?? 0) >= (viewed.score ?? 0) + MIN_SCORE_GAIN).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)),
-    (s) => `Rated ${s.score!.toFixed(1)}${viewed.score != null ? ` vs ${viewed.score.toFixed(1)}` : ""}, ${s.price <= viewed.price ? `${$(viewed.price - s.price)} less` : `${$(s.price - viewed.price)} more`}`);
+    (s) => COPY.altBetterRated(s.score!, s.price - viewed.price));
   if (!viewed.breakfast) take("breakfast", near.filter((c) => c.breakfast && priceOk(c)).sort((a, b) => a.price - b.price),
-    (s) => `Breakfast included, ${s.price <= viewed.price ? `${$(viewed.price - s.price)} less` : `${$(s.price - viewed.price)} more`}`);
+    (s) => COPY.altBreakfast(s.price - viewed.price));
   if (pinName && viewed.walkMinToPin != null) take("closer", near.filter((c) => c.walkMinToPin != null && c.walkMinToPin <= viewed.walkMinToPin! - MIN_CLOSER_MIN && priceOk(c)).sort((a, b) => a.walkMinToPin! - b.walkMinToPin!),
-    (s) => `${s.walkMinToPin} min walk to ${pinName} (this hotel: ${viewed.walkMinToPin})`);
+    (s) => COPY.altCloser(s.walkMinToPin!, pinName));
   return out;
 }

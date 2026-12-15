@@ -12,12 +12,12 @@ describe("A alternatives", () => {
       s({ ebcId: 4, price: 510, breakfast: true }),                           // breakfast
       s({ ebcId: 5, price: 530, walkMinToPin: 6 }),                           // closer
     ];
-    const a = alternatives(viewed, pool, "Louvre");
+    const a = alternatives(viewed, pool, "the Louvre");
     expect(a.map((x) => [x.kind, x.stay.ebcId, x.line])).toEqual([
       ["cheaper", 2, "$60 cheaper, 4 min away"],
-      ["better_rated", 3, "Rated 9.1 vs 8.2, $20 more"],
+      ["better_rated", 3, "Rated 9.1, $20 more"],
       ["breakfast", 4, "Breakfast included, $10 more"],
-      ["closer", 5, "6 min walk to Louvre (this hotel: 20)"],
+      ["closer", 5, "6 min walk to the Louvre"],
     ]);
   });
   it("A2 not cheaper enough, too far, other class, worse terms: none", () => {

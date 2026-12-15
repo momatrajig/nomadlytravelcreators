@@ -5,12 +5,12 @@
  * Groups of 5 or more: compare one big room with several rooms side by side and show the cheaper per person first.
  */
 import { floor2, r2 } from "./constants";
+import { COPY } from "./copy";
 
 export function perPerson(total: number, adults: number, children = 0): { value: number; line: string } | null {
   if (adults < 2) return null;
   const value = floor2(total / adults);
-  const who = children ? `${adults} adults and ${children} ${children === 1 ? "child" : "children"} sharing` : `${adults} sharing`;
-  return { value, line: `$${value.toFixed(2)} per ${children ? "adult" : "person"}, ${who}` };
+  return { value, line: children ? COPY.perAdult(value, adults, children) : COPY.perPerson(value, adults) };
 }
 
 export interface RoomOption { label: string; rooms: Array<{ price: number; sleeps: number }> }
