@@ -32,5 +32,6 @@ describe("fees at the hotel", () => {
   it("FE4 fee with no amount", () => { const f = F([], [], [], "A resort fee applies and is paid at check in."); expect([f.length, T(f, 3, 2)]).toEqual([1, null]); });
   it("FE6 deposit adds nothing", () => { const f = F([], [], [], "A refundable deposit of USD 100 is required at check in."); expect([f[0]!.kind, T(f, 3, 2)]).toEqual(["deposit", 0]); });
   it("FE7 mandatory gala dinner", () => { const f = F([], [{ name: "Gala dinner 31 Dec", mandatory: true, payableAtReception: true, price: { value: 120, currency: "EUR" }, info: "per person" }]); expect(T(f, 3, 2)).toBe(240); });
+  it("FE9 pet fee", () => { const f = F([], [], [], "Pet fee EUR 25 per night, paid at the hotel."); expect([f[0]!.name, T(f, 3, 2)]).toEqual(["Pet fee", 75]); });
   it("FE8 included accommodation tax", () => expect(F([], [], [], "Konaklama vergisi 2% is included in the room rate.")).toEqual([]));
 });

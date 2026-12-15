@@ -6,7 +6,7 @@ type Remark = { group: string; list: string[] };
 
 const CUR: Record<string, string> = { '$': 'USD', '€': 'EUR', '£': 'GBP', usd: 'USD', eur: 'EUR', gbp: 'GBP', try: 'TRY', tl: 'TRY', egp: 'EGP', aed: 'AED' };
 const MONEY = /(usd|eur|gbp|try|tl|egp|aed|\$|€|£)\s?(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s?(usd|eur|gbp|try|tl|egp|aed|\$|€|£)/i;
-const FEE_WORDS = /city tax|tourist tax|resort fee|destination fee|accommodation tax|konaklama vergisi|kurtaxe|taxe de s[ée]jour|tourism fee|municipality fee|facility fee|amenity fee|gala dinner|mandatory|compulsory/i;
+const FEE_WORDS = /city tax|tourist tax|resort fee|destination fee|accommodation tax|konaklama vergisi|kurtaxe|taxe de s[ée]jour|tourism fee|municipality fee|facility fee|amenity fee|gala dinner|pet fee|pet charge|cleaning fee for pets|mandatory|compulsory/i;
 
 function perOf(s: string): HotelFee['per'] {
   if (/per person,? per night|per person per day|pppn|per guest per night/i.test(s)) return 'person_night';
