@@ -71,7 +71,8 @@ export interface Click {
   id: string; storefrontId: string; createdAt: string; source: string | null; article: string | null; target: "hotel" | "city" | "home";
   ebcId: number | null; query: Record<string, string> | null; country: string | null; device: string | null; visitor: string | null; bot: boolean;
 }
-export interface DirectoryHotel { ebcId: number; name: string; norm: string; cityId: number; address: string | null; zip: string | null; stars: number | null; lat: number | null; lng: number | null }
+export interface DirectoryCountry { countryId: number; name: string; iso: string | null; pages: number; pagesDone: number; total: number; startedAt: string | null; finishedAt: string | null; error: string | null }
+export interface DirectoryHotel { ebcId: number; name: string; norm: string; cityId: number; countryId?: number | null; address: string | null; zip: string | null; stars: number | null; lat: number | null; lng: number | null }
 
 export interface Db {
   creatorByUserId(userId: string): Promise<Creator | null>;
@@ -122,6 +123,11 @@ export interface Db {
   directoryCity(cityId: number): Promise<{ cityId: number; name: string; pages: number; pagesDone: number; total: number; finishedAt: string | null } | null>;
   saveDirectoryCity(c: { cityId: number; name: string; pages: number; pagesDone: number; total: number; finishedAt: string | null }): Promise<void>;
   saveDirectoryHotels(rows: DirectoryHotel[]): Promise<void>;
+  /** whole catalog import, one row per supplier country */
+  directoryCountries(): Promise<DirectoryCountry[]>;
+  saveDirectoryCountries(rows: DirectoryCountry[]): Promise<void>;
+  /** database size in MB, so the import can stop before the plan is full */
+  databaseMb(): Promise<number>;
   directoryHotels(cityId: number): Promise<DirectoryHotel[]>;
   /** directory hotels inside a box around a point (degrees), any city */
   directoryNear(lat: number, lng: number, dLat: number, dLng: number, limit?: number): Promise<DirectoryHotel[]>;

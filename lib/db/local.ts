@@ -7,7 +7,7 @@ import worldFx from "@/lib/ebc/fixtures/world.json";
 import plan from "@/lib/content/lina.json";
 import { destination, destinationForCity } from "@/lib/content/destinations";
 import type { Photo } from "@/lib/media/photo";
-import type { Booking, Click, Collection, Creator, Db, DirectoryHotel, Hotel, Payout, PinnedHotel, PriceCheck, PromoCode, Quote, Storefront } from "./types";
+import type { Booking, Click, Collection, Creator, Db, DirectoryCountry, DirectoryHotel, Hotel, Payout, PinnedHotel, PriceCheck, PromoCode, Quote, Storefront } from "./types";
 
 type Fx = { slug: string; ebcId: number; name: string; area: string; city: string; stars: number; rating: number; votes: number; lat: number; lng: number; tip: string; refs: Array<{ source: string; price: number }>; images?: Photo[]; destination?: string };
 const ALL: Fx[] = [...lisbonFx, ...portugalFx, ...worldFx] as Fx[];
@@ -43,6 +43,7 @@ export function localDb(): Db {
   const clicks: Click[] = [];
   const dirCities = new Map<number, { cityId: number; name: string; pages: number; pagesDone: number; total: number; finishedAt: string | null }>();
   const dir = new Map<number, DirectoryHotel>();
+  const dirCountries = new Map<number, DirectoryCountry>();
 
   for (const h of ALL) {
     hotels.set(h.ebcId, { ebcId: h.ebcId, name: h.name, stars: h.stars, address: h.area, cityName: h.city, lat: h.lat, lng: h.lng, images: h.images ?? [], rating: h.rating, ratingCount: h.votes, destination: h.destination ?? destinationForCity(h.city)?.slug ?? null });
@@ -101,6 +102,9 @@ export function localDb(): Db {
     async directoryCity(cityId) { return dirCities.get(cityId) ?? null; },
     async saveDirectoryCity(c) { dirCities.set(c.cityId, c); },
     async saveDirectoryHotels(rows) { for (const r of rows) dir.set(r.ebcId, r); },
+    async directoryCountries() { return [...dirCountries.values()].sort((a, b) => a.countryId - b.countryId); },
+    async saveDirectoryCountries(rows) { for (const r of rows) dirCountries.set(r.countryId, r); },
+    async databaseMb() { return dir.size * 0.00026; },
     async directoryHotels(cityId) { return [...dir.values()].filter((d) => d.cityId === cityId); },
     async directoryNear(lat, lng, dLat, dLng, limit = 300) { return [...dir.values()].filter((d) => d.lat != null && d.lng != null && Math.abs(d.lat - lat) <= dLat && Math.abs(d.lng - lng) <= dLng).slice(0, limit); },
   };
