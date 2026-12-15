@@ -22,7 +22,7 @@ function card(h: StayCardData, i: number, nights: number, checkedAt: string | nu
   const t = dict(f.lang);
   const p = h.photos[0];
   // a saving only when it is real; a dearer price is not advertised against us
-  const badge = h.saving !== null && h.saving > 0 ? `<span class="nf-badge save">${esc(t.below(price(f, h.saving), h.lowestReference!.source))}</span>` : "";
+  const badge = h.saving !== null && h.saving > 0 ? `<span class="nf-badge save">${esc(t.below(price(f, h.saving), t.elsewhere))}</span>` : "";
   const set = p ? photoSet(p.url, p.w) : undefined;
   const img = p ? `<img class="nf-img" ${i < 3 ? `src="${photoSrc(p.url, 960, p.w)}"${set ? ` srcset="${set}"` : ""}` : `data-src="${photoSrc(p.url, 960, p.w)}"`} sizes="(max-width: 600px) 80vw, 340px" alt="${esc(h.name)}">` : "";
   const count = h.photos.length > 1 ? `<span class="nf-badge soft nf-count">${esc(t.photosN(h.photos.length))}</span>` : "";
