@@ -155,8 +155,13 @@ export class EbcClient {
       .then((r) => r._embedded?.cities ?? []);
   }
   /** one page of the hotels in a city (basic info) */
-  hotelsPage(q: { cityId?: number; hotelIds?: number[]; page?: number; perPage?: number }) {
-    return this.request<{ _total_items?: number; _page?: number; _page_count?: number; _embedded?: { hotels?: Array<{ id: number; name: string; address: string | null; zipCode?: string | null; stars: number | null; city?: { id?: number; name?: string } | null; country?: { id?: number; name?: string; iso?: string } | null; geolocation?: { latitude: number | null; longitude: number | null } | null }> } }>("GET", "/mapping/v1/hotels", { query: { cityId: q.cityId, hotelIds: q.hotelIds?.join(","), page: q.page ?? 1, perPage: q.perPage ?? 100 } })
+  /** one page of the supplier's countries (list endpoints cap perPage at 100) */
+  countriesPage(page = 1) {
+    return this.request<{ _total_items?: number; _page_count?: number; _embedded?: { countries?: Array<{ id: number; name: string; iso?: string | null }> } }>("GET", "/mapping/v1/countries", { query: { page, perPage: 100 } })
+      .then((r) => ({ pages: r._page_count ?? 1, countries: r._embedded?.countries ?? [] }));
+  }
+  hotelsPage(q: { cityId?: number; countryId?: number; hotelIds?: number[]; page?: number; perPage?: number }) {
+    return this.request<{ _total_items?: number; _page?: number; _page_count?: number; _embedded?: { hotels?: Array<{ id: number; name: string; address: string | null; zipCode?: string | null; stars: number | null; city?: { id?: number; name?: string } | null; country?: { id?: number; name?: string; iso?: string } | null; geolocation?: { latitude: number | null; longitude: number | null } | null }> } }>("GET", "/mapping/v1/hotels", { query: { cityId: q.cityId, countryId: q.countryId, hotelIds: q.hotelIds?.join(","), page: q.page ?? 1, perPage: q.perPage ?? 100 } })
       .then((r) => ({ total: r._total_items ?? 0, pages: r._page_count ?? 1, hotels: r._embedded?.hotels ?? [] }));
   }
 

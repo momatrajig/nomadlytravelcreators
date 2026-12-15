@@ -1,7 +1,7 @@
 /** Supabase implementation (service role, server only). Column names are snake_case in SQL, camelCase in code. */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
-import type { Booking, Click, Collection, Creator, Db, DirectoryHotel, Hotel, Payout, PinnedHotel, PriceCheck, PromoCode, Quote, Storefront } from "./types";
+import type { Booking, Click, Collection, Creator, Db, DirectoryCountry, DirectoryHotel, Hotel, Payout, PinnedHotel, PriceCheck, PromoCode, Quote, Storefront } from "./types";
 import { leadWith } from "./lead";
 
 const snake = (s: string) => s.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
@@ -131,6 +131,9 @@ export function supabaseDb(): Db {
     async directoryCity(cityId) { const r = await sb.from("directory_cities").select("*").eq("city_id", cityId).maybeSingle(); return r.data ? fromRow(r.data) : null; },
     async saveDirectoryCity(c) { must(await sb.from("directory_cities").upsert(toRow(c))); },
     async saveDirectoryHotels(rows) { for (let i = 0; i < rows.length; i += 500) must(await sb.from("hotel_directory").upsert(rows.slice(i, i + 500).map((r) => toRow(r as unknown as Record<string, unknown>)))); },
+    async directoryCountries() { return (must(await sb.from("directory_countries").select("*").order("country_id")) as Array<Record<string, unknown>>).map((r) => fromRow<DirectoryCountry>(r)); },
+    async saveDirectoryCountries(rows) { if (rows.length) must(await sb.from("directory_countries").upsert(rows.map((r) => toRow(r as unknown as Record<string, unknown>)))); },
+    async databaseMb() { return Number(must(await sb.rpc("directory_db_mb"))); },
     async directoryHotels(cityId) {
       const out: DirectoryHotel[] = [];
       for (let from = 0; ; from += 1000) {
