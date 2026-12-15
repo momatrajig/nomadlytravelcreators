@@ -52,11 +52,11 @@ export const hasBreakfast = (c: MealCode) => c === 'BB' || c === 'HB' || c === '
 export function mealLine(m: Meals): string {
   switch (m.code) {
     case 'RO': return 'Room only';
-    case 'SC': return 'Self catering, no meals';
+    case 'SC': return 'Kitchen, no meals';
     case 'BB': return 'Breakfast included';
-    case 'HB': return m.hbMeal === 'lunch' ? 'Half board: breakfast and lunch' : m.hbMeal === 'dinner' ? 'Half board: breakfast and dinner' : 'Half board: breakfast and 1 main meal, usually dinner';
+    case 'HB': return m.hbMeal === 'lunch' ? 'Half board: breakfast and lunch' : m.hbMeal === 'dinner' ? 'Half board: breakfast and dinner' : 'Half board: breakfast and 1 meal, usually dinner';
     case 'FB': return 'Full board: breakfast, lunch and dinner';
     case 'AI': return (m.tier === 'ultra' ? 'Ultra all inclusive' : m.tier === 'soft' ? 'Soft all inclusive' : 'All inclusive') + (m.alcoholFree ? ', alcohol free' : '');
-    default: return m.hotelText ? `Meals: the hotel says "${m.hotelText}"` : 'Meals not confirmed, see room details';
+    default: return m.hotelText ? `Hotel says: "${m.hotelText}"` : 'Meals not confirmed';
   }
 }

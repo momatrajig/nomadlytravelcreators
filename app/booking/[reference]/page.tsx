@@ -193,7 +193,7 @@ const PAGE = {
     confirmedNoMail: "Your room is booked. This page is your voucher: print it or keep the link.", guest: "Guest", adults: (n: number) => `${n} ${n === 1 ? "adult" : "adults"}`,
     nightsN: (n: number) => `${n} ${n === 1 ? "night" : "nights"}`, whatsapp: "WhatsApp us", emailUs: "Email us", ifWrongShort: "If the hotel cannot find your booking, show them this page and your reference. We answer 7 days a week, 08:00 to 22:00 UTC.",
     print: "Print voucher", calendar: "Add to calendar", itinerary: "Your trip", requests: "Requests sent to the hotel", breakdown: "Price breakdown", totalPaid: "Paid to Nomadly",
-    taxes: "Taxes and charges included", cityTax: "City tax, if the city charges one, is paid at the hotel.", saved: (v: string, src: string) => `You saved ${v} on the price ${src} showed`,
+    taxes: "Taxes and charges included", cityTax: "Any city tax is paid at the hotel", saved: (v: string, src: string) => `You saved ${v} on the price ${src} showed`,
     changeH: "Change or cancel", now: "Now", penalty: (v: string) => `Cancellation fee ${v}`, noPenalty: "No cancellation fee", refund: (v: string) => `Estimated refund ${v}`,
     demoDone: "Demo checkout complete", demoText: "This is exactly what a real booking looks like. Nothing was charged and the hotel holds no room.", demoCanceled: "Demo booking canceled. Nothing was charged, so nothing is refunded.",
     charged: "Amount charged", sampleTotal: "Sample total", toPay: "To pay", getHelp: "Get help",

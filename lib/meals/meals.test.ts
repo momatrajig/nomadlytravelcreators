@@ -17,10 +17,10 @@ describe("meal codes", () => {
   it("ML4 words can lower the code", () => { const m = r("AI", "Breakfast only"); expect([m.code, m.conflict]).toEqual(["BB", "text_lower"]); });
   it("ML5 unknown board is never sold as breakfast", () => {
     const m = r(FROM_EBC.RD!, "Breakfast included");
-    expect(mealLine(m)).toBe('Meals: the hotel says "Breakfast included"');
+    expect(mealLine(m)).toBe('Hotel says: "Breakfast included"');
     expect(hasBreakfast(m.code)).toBe(false);
   });
-  it("ML6 missing board", () => expect(mealLine(r("UNK"))).toBe("Meals not confirmed, see room details"));
+  it("ML6 missing board", () => expect(mealLine(r("UNK"))).toBe("Meals not confirmed"));
   it("ML7 half board with lunch", () => expect(mealLine(r("HB", "Half board (breakfast and lunch)"))).toBe("Half board: breakfast and lunch"));
   it("ML9 self catering and unknown have no breakfast", () => expect([hasBreakfast("SC"), hasBreakfast("UNK"), hasBreakfast("HB")]).toEqual([false, false, true]));
 });
