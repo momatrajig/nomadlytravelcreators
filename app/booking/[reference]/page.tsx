@@ -10,6 +10,7 @@ import { env } from "@/lib/env";
 import { stripe } from "@/lib/stripe";
 import { fmtDay, money } from "@/lib/i18n";
 import { readerOf } from "@/lib/storefront/reader";
+import { feeLines, mealLabel } from "@/lib/meals/label";
 import { requireStorefront } from "@/lib/tenant";
 import CancelButton from "@/components/CancelButton";
 import PrintButton from "@/components/PrintButton";
@@ -115,7 +116,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <dl className="bk-facts">
             {b.hotelConfirmation && <div><dt>{t.hotelConf}</dt><dd className="ref">{b.hotelConfirmation}</dd></div>}
             {lead && <div><dt>{L.guest}</dt><dd>{lead.firstName} {lead.lastName}, {L.adults(party)}</dd></div>}
-            <div><dt>{t.room}</dt><dd>{b.roomName ?? t.room}, {t.board[b.board ?? "RO"]?.toLowerCase()}</dd></div>
+            <div><dt>{t.room}</dt><dd>{b.roomName ?? t.room}. {mealLabel(t, b.board, null, false, b.mealText)}</dd></div>
           </dl>
           {live && <div className="bk-actions no-print"><PrintButton label={L.print} /><a className="btn" href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`} download={`${b.reference.replace(/\s+/g, "")}.ics`}><Ico of={CalendarPlus} size={17} />{L.calendar}</a><a className="btn" href="#hp-h"><Ico of={LifeBuoy} size={17} />{L.getHelp}</a></div>}
         </div>
@@ -143,6 +144,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {lines.map((l, i) => <li key={i} className={l.kind === "discount" ? "disc" : ""}><span>{l.label}{l.detail && <small>{l.detail}</small>}</span><span className="num">{usd(l.amount)}</span></li>)}
           </ul>
           <div className="sum-total"><span>{b.demo ? L.sampleTotal : b.status === "paying" ? L.toPay : L.totalPaid}<small>{L.taxes}</small></span><span><b className="num">{usd(total)}</b></span></div>
+          <div className="sum-hotel-due"><span>{t.meals.atHotel}</span><small>{b.feesAtHotel == null ? L.cityTax : feeLines(t, b.feesAtHotel).join(". ") || t.meals.noHotelFees}</small></div>
           {saved > 0 && <p className="sum-save">{L.saved(usd(saved), b.lowestReferenceSource ?? "")} <s className="num">{usd(b.lowestReference!)}</s></p>}
           {!b.demo && <p className="small mute">{t.payNote(sf.brandName.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12))}</p>}
         </section>

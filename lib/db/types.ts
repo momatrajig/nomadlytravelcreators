@@ -1,3 +1,4 @@
+import type { HotelFee } from "@/lib/meals/fees";
 import type { Photo } from "@/lib/media/photo";
 export interface Storefront {
   id: string; creatorId: string; slug: string; customDomain: string | null; brandName: string; brandColor: string; logoPath: string | null;
@@ -29,6 +30,8 @@ export interface Quote {
   id: string; storefrontId: string; ebcId: number; checkIn: string; checkOut: string; occupancy: Array<{ adults: number; childrenAges: number[] }>;
   srk: string; resultsToken: string; hotelIndex: number; offerIndex: string; packageCode: string; packageToken: string; roomTokens: string[];
   board: string | null; refundable: boolean; cancelDeadline: string | null; cancelCharge: number | null;
+  /** the hotel's own meal words, and fees paid at the hotel, as read at prebook */
+  mealText?: string | null; feesAtHotel?: HotelFee[];
   supplierNet: number; currency: string; creatorRate: number; nomadlyNet: number; creatorShare: number; readerPrice: number;
   pricingModel?: "v1" | "net"; margin?: number | null; costs?: number | null;
   lowestReference: number | null; lowestReferenceSource: string | null;
@@ -42,6 +45,7 @@ export interface Booking {
   demo?: boolean; checkIn: string; checkOut: string; nights: number;
   guests: Array<{ firstName: string; lastName: string; type: "adult" | "child"; lead: boolean }>; leadEmail: string; leadPhone: string | null;
   roomName: string | null; board: string | null; refundable: boolean; cancelDeadline: string | null; cancelCharge: number | null; currency: string;
+  mealText?: string | null; feesAtHotel?: HotelFee[];
   supplierNet: number; nomadlyNet: number; creatorRate: number; creatorShare: number; readerPrice: number; cardFee: number | null;
   pricingModel?: "v1" | "net"; margin?: number | null; costs?: number | null;
   /** the tracked link click this booking came from, and its source (article or campaign) */

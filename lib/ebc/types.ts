@@ -85,6 +85,7 @@ export interface AvailabilityResponse {
   price: ExtendedPrice;
   taxes?: Array<{ type: string; name: string; amount: number; currency: string; isIncluded: boolean; description?: string }>;
   remarks?: Array<{ group: string; list: string[] }>;
+  extraServices?: Array<{ services?: Array<{ name: string; mandatory?: boolean; payableAtReception?: boolean; price?: Price; info?: string }> }>;
   termsAndConditions?: Array<{ type: string; text?: string; url?: string }>;
   offerConfiguration?: {
     contactDetails?: Record<string, { required: boolean }>;

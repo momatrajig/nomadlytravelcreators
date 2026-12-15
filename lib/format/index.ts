@@ -4,7 +4,7 @@ export const fmtDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:
 export const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 export const plural = (n: number, s: string, p = `${s}s`) => `${n} ${n === 1 ? s : p}`;
-export const BOARD: Record<string, string> = { RO: "Room only", BB: "Breakfast included", HB: "Half board", FB: "Full board", AI: "All inclusive", SC: "Self catering", RD: "Room" };
+export const BOARD: Record<string, string> = { RO: "Room only", BB: "Breakfast included", HB: "Half board", FB: "Full board", AI: "All inclusive", SC: "Self catering, no meals", RD: "Meals not confirmed", UNK: "Meals not confirmed" };
 
 /** "checked 25 minutes ago", "checked 3 hours ago", "checked yesterday": the same words in every time zone, never "today" for an older read. */
 export function checkedLabel(iso: string, now = Date.now()): string {

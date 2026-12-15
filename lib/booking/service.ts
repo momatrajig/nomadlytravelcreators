@@ -17,6 +17,8 @@ import { extraLedger, lowestReference, markupCeiling, r2, stayLedger, termsOf, t
 import { priceExtra, type ExtraPick } from "@/lib/extras/catalog";
 import { sendBookingEmail } from "@/lib/email/send";
 import { bookingMode } from "./guard";
+import { FROM_EBC, hasBreakfast, resolveMeals, type MealCode } from "@/lib/meals/meals";
+import { feesAtHotel } from "@/lib/meals/fees";
 
 export class BookingError extends Error {
   constructor(public readonly code: "NO_AVAILABILITY" | "QUOTE_EXPIRED" | "PRICE_CHANGED" | "ALREADY_BOOKED" | "NOT_FOUND" | "SUPPLIER" | "INVALID", message: string, public readonly detail?: unknown) {
@@ -37,6 +39,8 @@ export interface StayOffer {
     /** the supplier offer this package belongs to (a hotel returns one offer per wholesaler) */
     offerIndex?: string;
     packageCode: string; packageToken: string; roomTokens: string[]; roomName: string; board: string; refundable: boolean; onRequest: boolean;
+    /** the hotel's own words for the meals (shown when the plan is unknown, or to detail all inclusive) */
+    mealText?: string | null; mealTier?: "soft" | "standard" | "ultra" | null; alcoholFree?: boolean;
     cancelDeadline: string | null; cancelCharge: number | null;
     supplierNet: number; readerPrice: number; creatorShare: number; nomadlyNet: number;
     /** the creator's share of Nomadly's net revenue (0.55) */
@@ -53,6 +57,12 @@ export function nights(checkIn: string, checkOut: string): number {
   return n;
 }
 
+/** Nomadly meal plan of a supplier room. A missing or RD board is UNK, never room only or breakfast. */
+export function mealsOf(room: Pick<Room, "boardBasis" | "board" | "info"> | undefined, extraText?: string | null) {
+  const code: MealCode = (room?.boardBasis && FROM_EBC[room.boardBasis]) || "UNK";
+  return resolveMeals(code, [room?.board, room?.info, extraText].filter((x): x is string => !!x && x.trim().length > 0).join(". "));
+}
+
 function packagesToRates(pkgs: Package[], rooms: Room[], markup: number, share: number): StayOffer["rates"] {
   return pkgs.filter((p) => p.complete).map((p) => {
     const refs = p.packageRooms.flatMap((pr) => pr.roomReferences.filter((r) => r.selected).map((r) => r));
@@ -60,9 +70,10 @@ function packagesToRates(pkgs: Package[], rooms: Room[], markup: number, share: 
     const supplierNet = p.price.components?.supplier?.value ?? p.price.selling.value;
     const l = stayLedger(supplierNet, markup, share);
     const dl = room?.cancellationDeadline ?? null;
+    const meals = mealsOf(room);
     return {
       packageCode: p.packageCode, packageToken: p.packageToken, roomTokens: refs.map((r) => r.roomToken),
-      roomName: room?.name ?? "Room", board: room?.boardBasis ?? "RO", refundable: !(room?.nonRefundable ?? false), onRequest: p.status === "RQ",
+      roomName: room?.name ?? "Room", board: meals.code, mealText: meals.hotelText || null, mealTier: meals.tier ?? null, alcoholFree: meals.alcoholFree ?? false, refundable: !(room?.nonRefundable ?? false), onRequest: p.status === "RQ",
       // a supplier's penalty can be stated on a different basis; the reader never owes more than they pay
       cancelDeadline: dl?.date ?? null, cancelCharge: dl?.charge.value != null ? Math.min(dl.charge.value, l.readerPrice) : null,
       supplierNet: l.supplierNet, readerPrice: l.readerPrice, creatorShare: l.creatorShare, nomadlyNet: l.nomadlyNet, creatorRate: share, markup, margin: l.margin, costs: l.costs,
@@ -149,7 +160,7 @@ async function searchStaysUncached(sf: Storefront, checkIn: string, checkOut: st
     const best = new Map<string, (typeof merged)[number]>();
     for (const r of merged) { const k = `${r.roomName.toLowerCase()}|${r.board}|${r.refundable}`; const cur = best.get(k); if (!cur || r.readerPrice < cur.readerPrice) best.set(k, r); }
     const all = [...best.values()].sort((a, b) => a.readerPrice - b.readerPrice);
-    const must = [all.find((x) => x.refundable), all.find((x) => x.board !== "RO")].filter((x): x is NonNullable<typeof x> => !!x);
+    const must = [all.find((x) => x.refundable), all.find((x) => hasBreakfast(x.board as MealCode))].filter((x): x is NonNullable<typeof x> => !!x);
     const rates = [...new Set([...all.slice(0, 8), ...must])].sort((a, b) => Number(b.refundable) - Number(a.refundable) || a.readerPrice - b.readerPrice);
     const low = lowestReference(refs);
     const cheapestFlex = rates.find((r) => r.refundable) ?? rates[0];
@@ -178,12 +189,19 @@ export async function holdQuote(sf: Storefront, offer: StayOffer, packageCode: s
     // the supplier repriced between search and prebook: never silently book the new price
     throw new BookingError("PRICE_CHANGED", "The price changed while you were looking. Refresh to see the new one.", { was: rate.supplierNet, now: supplierNet });
   }
+  // the plan the hotel confirms at prebook is the one we sell; if it changed since search, the reader picks again
+  const prebookRoom = av.rooms[0];
+  const meals = mealsOf(prebookRoom, av.package.rate?.description);
+  if (prebookRoom && meals.code !== rate.board) {
+    throw new BookingError("NO_AVAILABILITY", "The hotel changed the meals for this room. Pick the room again to see what is included now.", { was: rate.board, now: meals.code });
+  }
+  const fees = feesAtHotel(av.taxes, (av.extraServices ?? []).flatMap((e) => e.services ?? []), av.remarks, [av.package.rate?.description, prebookRoom?.info].filter(Boolean).join(" "));
   const l = stayLedger(supplierNet, rate.markup, rate.creatorRate);
   const dl = cancellationDeadline(av.cancellationPolicy);
   const now = Date.now();
   return db().saveQuote({
     storefrontId: sf.id, ebcId: offer.ebcId, checkIn, checkOut, occupancy, srk: offer.srk, resultsToken: offer.resultsToken, hotelIndex: offer.hotelIndex, offerIndex: rate.offerIndex ?? offer.offerIndex,
-    packageCode, packageToken: rate.packageToken, roomTokens: rate.roomTokens, board: rate.board, refundable: rate.refundable && !(av.rooms[0]?.nonRefundable ?? false),
+    packageCode, packageToken: rate.packageToken, roomTokens: rate.roomTokens, board: meals.code, mealText: meals.hotelText || null, feesAtHotel: fees, refundable: rate.refundable && !(av.rooms[0]?.nonRefundable ?? false),
     cancelDeadline: dl?.date ?? null, cancelCharge: dl?.charge != null ? Math.min(dl.charge, l.readerPrice) : null,
     supplierNet: l.supplierNet, currency: av.price.selling.currency, creatorRate: l.creatorRate, nomadlyNet: l.nomadlyNet, creatorShare: l.creatorShare, readerPrice: l.readerPrice,
     pricingModel: "net", margin: l.margin, costs: l.costs,
@@ -223,7 +241,7 @@ export async function startPayment(sf: Storefront, quote: Quote, guest: GuestInp
     reference: newReference(), clientRef: `nomadly-${seq}`.toLowerCase(), storefrontId: sf.id, creatorId: sf.creatorId, quoteId: quote.id, ebcId: quote.ebcId, ebcReservationId: null, hotelConfirmation: null,
     status: "paying", checkIn: quote.checkIn, checkOut: quote.checkOut, nights: n,
     guests: [{ firstName: guest.firstName.trim(), lastName: guest.lastName.trim(), type: "adult", lead: true }], leadEmail: guest.email.trim().toLowerCase(), leadPhone: guest.phone ?? null, leadCountry: guest.country ?? null, requests: guest.requests ?? null,
-    roomName: null, board: quote.board, refundable: quote.refundable, cancelDeadline: quote.cancelDeadline, cancelCharge: quote.cancelCharge, currency: quote.currency,
+    roomName: null, board: quote.board, mealText: quote.mealText ?? null, feesAtHotel: quote.feesAtHotel ?? [], refundable: quote.refundable, cancelDeadline: quote.cancelDeadline, cancelCharge: quote.cancelCharge, currency: quote.currency,
     supplierNet: quote.supplierNet, nomadlyNet: quote.nomadlyNet, creatorRate: quote.creatorRate, creatorShare: quote.creatorShare, readerPrice: r2(quote.readerPrice - discount), cardFee: null,
     pricingModel: quote.pricingModel ?? "v1", margin: quote.margin ?? null, costs: quote.costs ?? null, clickId: attribution.clickId, source: attribution.source,
     extras, lowestReference: quote.lowestReference, lowestReferenceSource: quote.lowestReferenceSource, promoCode: promoCode ?? null, promoDiscount: discount,
